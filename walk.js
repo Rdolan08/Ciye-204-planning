@@ -1,12 +1,15 @@
+import {exterior} from './outside.js?v=9';
 const canvas=document.querySelector('#scene'),status=document.querySelector('#status'), pad=document.querySelector('aside'), current=document.querySelector('#current');
 const stops={overview:['Bird’s-eye view',[13,12,14],[0,0,0]],entry:['Front entry',[2.57,1.64,-4.27],[2.34,1.25,0.5]],living:['Living room',[3.63,1.64,1.49],[1.65,1.04,0.38]],kitchen:['Kitchen & dining',[3.33,1.64,-2.67],[3.93,1.12,-.75]],terrace:['Wraparound terrace',[2.46,1.64,4.08],[-4.5,1.25,3.85]],vanity:['Primary bath vanity',[-3.32,1.57,-.97],[-4.28,1.03,-1.91]],bath2:['Bath 2 · matching finishes assumed',[-.12,1.54,-3.48],[-.10,1.04,-4.89]],bath:['Primary bathroom',[-3.38,1.49,-1.31],[-4.54,.89,-.26]],bedroom:['Primary bedroom',[-2.05,1.64,2.76],[-3.15,1.1,1.25]]};
+Object.assign(stops,{park:['Park view from the terrace',[2.05,1.64,4.34],[1.18,1.0,25]],livingview:['Park view from the living room',[2.4,1.59,1.37],[2.12,1.34,19]],endview:['Along the terrace',[2.46,1.64,4.08],[-12.3,1.2,5.45]]});
 const sub=(a,b)=>a.map((v,i)=>v-b[i]), dot=(a,b)=>a.reduce((v,e,i)=>v+e*b[i],0), cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], norm=a=>{const len=Math.hypot(...a)||1;return a.map(v=>v/len)}, clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 function look(eye,dir){const z=norm(dir.map(x=>-x)),x=norm(cross([0,1,0],z)),y=cross(z,x);return [x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1]}
 function projection(ar,wide){let f=1/Math.tan((wide?51:68)*Math.PI/360),n=.04,b=150;return [f/ar,0,0,0,0,f,0,0,0,0,(b+n)/(n-b),-1,0,0,2*b*n/(n-b),0]}
 const floors=[[-4.872,-5.044,3.380,-3.157],[-4.872,-3.157,5.953,-2.179],[-4.992,-2.179,5.953,.189],[-4.855,.189,5.953,3.191],[-6.09,3.191,5.01,4.958],[-6.09,.189,-4.855,3.191],[-6.09,-5.044,-4.872,-2.179]];
 let eye, yaw=0,pitch=0, mode='overview',orbit=.8,orbitY=.55,orbitR=21, obstacles=[],dirty=true,activated=false;
 function go(id){const [label,e,t]=stops[id]; mode=id; eye=[...e];const d=norm(sub(t,e));yaw=Math.atan2(d[0],d[2]);pitch=Math.asin(d[1]);if(id==='overview'){orbit=.83;orbitY=.63;orbitR=21}current.textContent=label; pad.hidden=id==='overview';document.querySelectorAll('[data-stop]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.stop===id)));dirty=true}
-go('overview');
+const firstView=new URLSearchParams(location.search).get('view');
+go(Object.hasOwn(stops,firstView)?firstView:'overview');
 function pass(x,z){return floors.some(([a,b,c,d])=>x>=a&&x<=c&&z>=b&&z<=d)&&!obstacles.some(([a,b,c,d])=>x>a-.12&&x<c+.12&&z>b-.12&&z<d+.12)}
 const nav=document.querySelector('.stations');nav.onclick=e=>{const id=e.target.closest('[data-stop]')?.dataset.stop;if(id)go(id)};
 let pointer=null;
@@ -25,6 +28,7 @@ function init(data){
  const pr=gl.createProgram();gl.attachShader(pr,compile(gl.VERTEX_SHADER,`attribute vec3 p,n; uniform mat4 v,m; varying vec3 normal; varying vec3 pos; void main(){normal=n;pos=p;gl_Position=m*v*vec4(p,1.);}`));gl.attachShader(pr,compile(gl.FRAGMENT_SHADER,`precision mediump float; varying vec3 normal,pos; uniform vec4 color; uniform vec3 eye; void main(){vec3 nn=normalize(normal); if(!gl_FrontFacing)nn=-nn;float d=max(dot(nn,normalize(vec3(-.35,1.,.65))),0.);float bounce=max(dot(nn,vec3(.7,0.,-.7)),0.);float lit=.6+.46*d+.14*bounce;vec3 c=pow(clamp(color.rgb*lit,0.,1.),vec3(.4545));gl_FragColor=vec4(c,color.a);}`));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));gl.useProgram(pr);
  const p=gl.getAttribLocation(pr,'p'),n=gl.getAttribLocation(pr,'n'),m=gl.getUniformLocation(pr,'m'),v=gl.getUniformLocation(pr,'v'),c=gl.getUniformLocation(pr,'color');
  const make=(list,color)=>{const packed=new Float32Array(list.length*2);for(let i=0;i<list.length;i+=9){const a=list.slice(i,i+3),b=list.slice(i+3,i+6),c=list.slice(i+6,i+9),d=norm(cross(sub(b,a),sub(c,a)));for(let j=0;j<3;j++){packed.set(list.slice(i+j*3,i+j*3+3),i*2+j*6);packed.set(d,i*2+j*6+3)}}const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,packed,gl.STATIC_DRAW);return [buf,list.length/3,color]};
+ const city=exterior(), surroundings=Object.entries(city.geometry).map(([k,xyz])=>make(xyz,[...city.materials[k][0],1]));
  const groups=Object.entries(data.geometry).map(([k,xyz])=>make(xyz,[...data.materials[k][0],data.materials[k][1]])).sort((a,b)=>b[2][3]-a[2][3]);groups.unshift(make([-100,-.13,-100,100,-.13,100,100,-.13,-100,-100,-.13,-100,-100,-.13,100,100,-.13,100],[.23,.32,.30,1]));
  obstacles=data.obstacles;gl.enable(gl.DEPTH_TEST);gl.clearColor(.66,.76,.74,1);gl.enableVertexAttribArray(p);gl.enableVertexAttribArray(n);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
  new ResizeObserver(()=>{dirty=true}).observe(canvas);
@@ -32,16 +36,16 @@ function init(data){
  if(!dirty)return;dirty=false;const ar=canvas.clientWidth/canvas.clientHeight,dpr=Math.min(devicePixelRatio,1.8),w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr); if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
  let cp=eye,d=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)];
  if(mode==='overview'){const rr=orbitR*Math.max(1, .8/ar);cp=[rr*Math.cos(orbitY)*Math.sin(orbit),rr*Math.sin(orbitY),rr*Math.cos(orbitY)*Math.cos(orbit)]; d=sub([0,.3,0],cp)}
- gl.viewport(0,0,w,h);gl.depthMask(true);gl.disable(gl.BLEND);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(m,false,projection(ar,mode==='overview'));gl.uniformMatrix4fv(v,false,look(cp,d));for(const [buf,count,color] of groups){if(color[3]<.999){gl.enable(gl.BLEND);gl.depthMask(false)}gl.uniform4fv(c,color);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.vertexAttribPointer(p,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(n,3,gl.FLOAT,false,24,12);gl.drawArrays(gl.TRIANGLES,0,count)}if(!activated){status.hidden=true;activated=true;document.documentElement.dataset.scene='ready'}
+ gl.viewport(0,0,w,h);gl.depthMask(true);gl.disable(gl.BLEND);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(m,false,projection(ar,mode==='overview'));gl.uniformMatrix4fv(v,false,look(cp,d));for(const [buf,count,color] of (mode==='overview'?groups:[...surroundings,...groups.slice(1)])){if(color[3]<.999){gl.enable(gl.BLEND);gl.depthMask(false)}gl.uniform4fv(c,color);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.vertexAttribPointer(p,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(n,3,gl.FLOAT,false,24,12);gl.drawArrays(gl.TRIANGLES,0,count)}if(!activated){status.hidden=true;activated=true;document.documentElement.dataset.scene='ready'}
  }requestAnimationFrame(frame)
 }
 function software(data){
  const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw Error('3D preview is unavailable on this browser');
  obstacles=data.obstacles;
- const tris=[];
- for(const [k,v] of Object.entries(data.geometry)){
-  const [base,a]=data.materials[k];
-  for(let i=0;i<v.length;i+=9){const points=[v.slice(i,i+3),v.slice(i+3,i+6),v.slice(i+6,i+9)],nn=norm(cross(sub(points[1],points[0]),sub(points[2],points[0]))); const lit=.63+.43*Math.max(0,dot(nn,[-.3,.85,.5]));const c=base.map(x=>Math.round(255*Math.pow(Math.min(1,x*lit),.4545)));tris.push([points,nn,[...c,a]])}
+ const city=exterior(), tris=[];
+ for(const [scene,isExterior] of [[city,true],[data,false]])for(const [k,v] of Object.entries(scene.geometry)){
+  const [base,a]=scene.materials[k];
+  for(let i=0;i<v.length;i+=9){const points=[v.slice(i,i+3),v.slice(i+3,i+6),v.slice(i+6,i+9)],nn=norm(cross(sub(points[1],points[0]),sub(points[2],points[0]))); const lit=.63+.43*Math.max(0,dot(nn,[-.3,.85,.5]));const c=base.map(x=>Math.round(255*Math.pow(Math.min(1,x*lit),.4545)));tris.push([points,nn,[...c,a],isExterior])}
  }
  new ResizeObserver(()=>{dirty=true}).observe(canvas);
  function draw(){requestAnimationFrame(draw);
@@ -64,7 +68,8 @@ function software(data){
  let cp=eye,d=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)];
  if(mode==='overview'){const rr=orbitR*Math.max(1,.8/(w/h));cp=[rr*Math.cos(orbitY)*Math.sin(orbit),rr*Math.sin(orbitY),rr*Math.cos(orbitY)*Math.cos(orbit)];d=sub([0,.3,0],cp)}
  const z=norm(d),x=norm(cross(z,[0,1,0])),y=cross(x,z),scale=h/2/Math.tan((mode==='overview'?51:68)*Math.PI/360),near=.055,visible=[];
- for(const [vertices,nn,color] of tris){
+ for(const [vertices,nn,color,isExterior] of tris){
+  if(isExterior&&mode==='overview')continue;
   if(dot(nn,sub(cp,vertices[0]))<0)continue;
   let p=vertices.map(v=>{const t=sub(v,cp);return [dot(t,x),dot(t,y),dot(t,z)]}); 
   if(p.every(a=>a[2]<near))continue;
