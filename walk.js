@@ -4,22 +4,75 @@ const stops={overview:['Bird’s-eye view',[13,12,14],[0,0,0]],entry:['Front ent
 Object.assign(stops,{park:['Lázaro Cárdenas Park & bay',[2.05,1.64,4.34],[1.18,1.0,25]],livingview:['Tile Park & bay from the living room',[2.4,1.59,1.37],[2.12,1.34,19]],endview:['Along the terrace',[2.46,1.64,4.08],[-12.3,1.2,5.45]]});
 const sub=(a,b)=>a.map((v,i)=>v-b[i]), dot=(a,b)=>a.reduce((v,e,i)=>v+e*b[i],0), cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], norm=a=>{const len=Math.hypot(...a)||1;return a.map(v=>v/len)}, clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 function look(eye,dir){const z=norm(dir.map(x=>-x)),x=norm(cross([0,1,0],z)),y=cross(z,x);return [x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1]}
-function projection(ar,wide){let f=1/Math.tan((wide?51:68)*Math.PI/360),n=.04,b=660;return [f/ar,0,0,0,0,f,0,0,0,0,(b+n)/(n-b),-1,0,0,2*b*n/(n-b),0]}
+function projection(ar,wide){let f=focal(wide),n=.04,b=660;return [f/ar,0,0,0,0,f,0,0,0,0,(b+n)/(n-b),-1,0,0,2*b*n/(n-b),0]}
 const floors=[[-4.872,-5.044,3.380,-3.157],[-4.872,-3.157,5.953,-2.179],[-4.992,-2.179,5.953,.189],[-4.855,.189,5.953,3.191],[-6.09,3.191,5.01,4.958],[-6.09,.189,-4.855,3.191],[-6.09,-5.044,-4.872,-2.179]];
-let eye, yaw=0,pitch=0, mode='overview',orbit=.8,orbitY=.55,orbitR=21, obstacles=[],dirty=true,activated=false;
-function go(id){const [label,e,t]=stops[id]; mode=id; eye=[...e];const d=norm(sub(t,e));yaw=Math.atan2(d[0],d[2]);pitch=Math.asin(d[1]);if(id==='overview'){orbit=.83;orbitY=.63;orbitR=21}current.textContent=label; pad.hidden=id==='overview';document.querySelectorAll('[data-stop]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.stop===id)));dirty=true}
+const picker=document.querySelector('#room-picker'), nav=document.querySelector('.stations');
+const photoButton=document.querySelector('#photo-mode'), photoStatus=document.querySelector('#photo-status'), main=document.querySelector('main');
+const zoomIn=document.querySelector('#zoom-in'), zoomOut=document.querySelector('#zoom-out'), zoomReset=document.querySelector('#zoom-reset');
+for(const button of nav.querySelectorAll('[data-stop]'))picker.add(new Option(button.textContent,button.dataset.stop));
+let eye,yaw=0,pitch=0,mode='overview',orbit=.8,orbitY=.55,orbitR=21,obstacles=[],dirty=true,activated=false,zoom=1,photo=false;
+const minZoom=.72,maxZoom=2.65;
+const focal=wide=>(wide?1:zoom)/Math.tan((wide?51:68)*Math.PI/360);
+function setZoom(value){
+ zoom=clamp(value,minZoom,maxZoom);
+ orbitR=21/zoom;
+ zoomOut.disabled=zoom<=minZoom+.001;zoomIn.disabled=zoom>=maxZoom-.001;zoomReset.disabled=zoom===1;dirty=true;
+}
+function go(id){
+ const [label,e,t]=stops[id];mode=id;eye=[...e];const d=norm(sub(t,e));
+ yaw=Math.atan2(d[0],d[2]);pitch=Math.asin(d[1]);
+ if(id==='overview'){orbit=.83;orbitY=.63}
+ setZoom(1);current.textContent=label;picker.value=id;pad.hidden=id==='overview';
+ nav.querySelectorAll('[data-stop]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.stop===id)));
+}
 const firstView=new URLSearchParams(location.search).get('view');
 go(Object.hasOwn(stops,firstView)?firstView:'overview');
 function pass(x,z){return floors.some(([a,b,c,d])=>x>=a&&x<=c&&z>=b&&z<=d)&&!obstacles.some(([a,b,c,d])=>x>a-.12&&x<c+.12&&z>b-.12&&z<d+.12)}
-const nav=document.querySelector('.stations');nav.onclick=e=>{const id=e.target.closest('[data-stop]')?.dataset.stop;if(id)go(id)};
-let pointer=null;
-canvas.addEventListener('pointerdown',e=>{if(pointer)return;pointer=[e.pointerId,e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)});
-canvas.addEventListener('pointermove',e=>{if(!pointer||pointer[0]!==e.pointerId)return;const dx=e.clientX-pointer[1],dy=e.clientY-pointer[2];pointer=[e.pointerId,e.clientX,e.clientY];if(mode==='overview'){orbit-=dx*.008;orbitY=clamp(orbitY+dy*.006,.16,1.45)}else{yaw+=dx*.005;pitch=clamp(pitch+dy*.005,-1.25,1.25)}dirty=true});
-for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,e=>{if(pointer?.[0]===e.pointerId)pointer=null});
-canvas.addEventListener('wheel',e=>{if(mode==='overview'){e.preventDefault();orbitR=clamp(orbitR+e.deltaY*.018,9,33);dirty=true}},{passive:false});
+nav.onclick=e=>{const id=e.target.closest('[data-stop]')?.dataset.stop;if(id)go(id)};
+picker.onchange=()=>go(picker.value);
+zoomIn.onclick=()=>setZoom(zoom*1.23);
+zoomOut.onclick=()=>setZoom(zoom/1.23);
+zoomReset.onclick=()=>{setZoom(1);if(document.activeElement===zoomReset)zoomIn.focus()};
+function setPhoto(on){
+ photo=on;main.classList.toggle('photo-mode',on);
+ photoStatus.textContent=on?'Photo mode. Controls hidden. Tap the view or press Escape to show controls.':'Tour controls shown.';
+ if(on)canvas.focus({preventScroll:true});else photoButton.focus({preventScroll:true});
+}
+photoButton.onclick=()=>setPhoto(true);
+const pointers=new Map();
+const spacing=()=>{const [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y)};
+canvas.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='mouse'&&e.button!==0)return;
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,moved:false});
+ if(pointers.size>1)for(const point of pointers.values())point.moved=true;
+ canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove',e=>{
+ const p=pointers.get(e.pointerId);if(!p)return;
+ const pinch=pointers.size===2,before=pinch?spacing():0,dx=e.clientX-p.x,dy=e.clientY-p.y;
+ p.x=e.clientX;p.y=e.clientY;
+ if(Math.hypot(p.x-p.startX,p.y-p.startY)>6)p.moved=true;
+ if(pinch){const after=spacing();if(before>8&&after>8)setZoom(zoom*after/before);return}
+ if(pointers.size!==1)return;
+ if(!p.moved)return;
+ if(mode==='overview'){orbit-=dx*.008;orbitY=clamp(orbitY+dy*.006,.16,1.45)}
+ else{yaw+=dx*.005;pitch=clamp(pitch+dy*.005,-1.25,1.25)}
+ dirty=true;
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,e=>{
+ const p=pointers.get(e.pointerId);if(!p)return;
+ pointers.delete(e.pointerId);
+ if(event==='pointerup'&&photo&&!p.moved&&Math.hypot(e.clientX-p.startX,e.clientY-p.startY)<=6)setPhoto(false);
+});
+canvas.addEventListener('wheel',e=>{
+ if(e.metaKey)return;
+ e.preventDefault();
+ const unit=e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1;
+ setZoom(zoom*Math.exp(clamp(-e.deltaY*unit*.002,-1,1)));
+},{passive:false});
 const kmap={ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'};
 function step(k,d=.34){if(mode==='overview'||!activated)return;move(k==='w'?1:k==='s'?-1:0,k==='d'?1:k==='a'?-1:0,d)}
-window.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||mode==='overview')return;const k=kmap[e.key]||e.key.toLowerCase();if(['w','a','s','d'].includes(k)){e.preventDefault();step(k,e.repeat ? .12 : .34)}});
+window.addEventListener('keydown',e=>{if(photo&&(e.key==='Escape'||((e.key==='Enter'||e.key===' ')&&e.target===canvas))){e.preventDefault();setPhoto(false);return}if(e.altKey||e.ctrlKey||e.metaKey||mode==='overview'||e.target.closest?.('select,input,textarea'))return;const k=kmap[e.key]||e.key.toLowerCase();if(['w','a','s','d'].includes(k)){e.preventDefault();step(k,e.repeat ? .12 : .34)}});
 pad.querySelectorAll('button').forEach(b=>{b.onclick=()=>step(b.dataset.move)});
 function move(f,s,step){const a=Math.hypot(f,s)||1;const x=eye[0]+step*(Math.sin(yaw)*f-Math.cos(yaw)*s)/a,z=eye[2]+step*(Math.cos(yaw)*f+Math.sin(yaw)*s)/a;if(pass(x,eye[2]))eye[0]=x;if(pass(eye[0],z))eye[2]=z;dirty=true}
 function init(data){
@@ -36,7 +89,7 @@ function init(data){
  if(!dirty)return;dirty=false;const ar=canvas.clientWidth/canvas.clientHeight,dpr=Math.min(devicePixelRatio,1.8),w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr); if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
  let cp=eye,d=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)];
  if(mode==='overview'){const rr=orbitR*Math.max(1, .8/ar);cp=[rr*Math.cos(orbitY)*Math.sin(orbit),rr*Math.sin(orbitY),rr*Math.cos(orbitY)*Math.cos(orbit)]; d=sub([0,.3,0],cp)}
- gl.viewport(0,0,w,h);gl.depthMask(true);gl.disable(gl.BLEND);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(m,false,projection(ar,mode==='overview'));gl.uniformMatrix4fv(v,false,look(cp,d));for(const [buf,count,color] of (mode==='overview'?groups:[...surroundings,...groups.slice(1)])){if(color[3]<.999){gl.enable(gl.BLEND);gl.depthMask(false)}gl.uniform4fv(c,color);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.vertexAttribPointer(p,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(n,3,gl.FLOAT,false,24,12);gl.drawArrays(gl.TRIANGLES,0,count)}if(!activated){status.hidden=true;activated=true;document.documentElement.dataset.scene='ready'}
+ gl.viewport(0,0,w,h);gl.depthMask(true);gl.disable(gl.BLEND);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(m,false,projection(ar,mode==='overview'));gl.uniformMatrix4fv(v,false,look(cp,d));for(const [buf,count,color] of (mode==='overview'?groups:[...surroundings,...groups.slice(1)])){if(color[3]<.999){gl.enable(gl.BLEND);gl.depthMask(false)}gl.uniform4fv(c,color);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.vertexAttribPointer(p,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(n,3,gl.FLOAT,false,24,12);gl.drawArrays(gl.TRIANGLES,0,count)}if(!activated){status.hidden=true;activated=true;photoButton.disabled=false;document.documentElement.dataset.scene='ready'}
  }requestAnimationFrame(frame)
 }
 function software(data){
@@ -67,7 +120,7 @@ function software(data){
 
  let cp=eye,d=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)];
  if(mode==='overview'){const rr=orbitR*Math.max(1,.8/(w/h));cp=[rr*Math.cos(orbitY)*Math.sin(orbit),rr*Math.sin(orbitY),rr*Math.cos(orbitY)*Math.cos(orbit)];d=sub([0,.3,0],cp)}
- const z=norm(d),x=norm(cross(z,[0,1,0])),y=cross(x,z),scale=h/2/Math.tan((mode==='overview'?51:68)*Math.PI/360),near=.055,visible=[];
+ const z=norm(d),x=norm(cross(z,[0,1,0])),y=cross(x,z),scale=h/2*focal(mode==='overview'),near=.055,visible=[];
  for(const [vertices,nn,color,isExterior] of tris){
   if(isExterior&&mode==='overview')continue;
   if(dot(nn,sub(cp,vertices[0]))<0)continue;
@@ -81,7 +134,7 @@ function software(data){
  visible.sort((a,b)=>b[0]-a[0]);
  for(const [,c,p] of visible){for(let k=1;k<p.length-1;k++)paint(p[0],p[k],p[k+1],c)}
  ctx.putImageData(img,0,0);
- if(!activated){status.hidden=true;activated=true;document.documentElement.dataset.scene='ready'}
+ if(!activated){status.hidden=true;activated=true;photoButton.disabled=false;document.documentElement.dataset.scene='ready'}
  }
  requestAnimationFrame(draw)
 }

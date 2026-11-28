@@ -1,3 +1,59 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="An interactive walkthrough of Ciyé Unit 204."><meta name="theme-color" content="#192b28"><title>Ciyé 204 • Walkthrough</title><link rel="stylesheet" href="./style.css"><style>.tour-return{position:absolute;z-index:3;right:12px;top:max(15px,env(safe-area-inset-top));display:grid;place-items:center;min-height:44px;padding:6px 12px;background:#172c27ec;color:white;border:1px solid #e9be9166;border-radius:9px;font:600 .87rem system-ui;text-decoration:none}</style></head>
-<body><main><a class="tour-return" href="./">Furnishing studio</a><canvas id="scene" aria-label="Interactive three-dimensional condo model"></canvas><header><span class="eyebrow">PUERTO VALLARTA</span><h1>Ciyé <em>204</em></h1><p id="current">Bird’s-eye view</p></header><div id="status" role="status">Opening the model…</div><aside aria-label="Movement controls"><div class="pad"><button aria-label="Move forward" data-move="w">▲</button><button aria-label="Step left" data-move="a">◀</button><button aria-label="Move backward" data-move="s">▼</button><button aria-label="Step right" data-move="d">▶</button></div><p>Drag to look · Tap to step</p></aside><footer><div class="stations" aria-label="Jump to a view"><button data-stop="overview" aria-pressed="true">Overview</button><button data-stop="entry">Entry</button><button data-stop="living">Living</button><button data-stop="kitchen">Kitchen</button><button data-stop="bath">Bath</button><button data-stop="bath2">Bath 2</button><button data-stop="vanity">Vanity</button><button data-stop="terrace">Terrace</button><button data-stop="park">Park view</button><button data-stop="livingview">Living room view</button><button data-stop="endview">Along terrace</button><button data-stop="bedroom">Bedroom</button></div><p>Concept model · Exterior views are simulated</p></footer></main><script type="module" src="./walk.js?v=10"></script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="description" content="An interactive walkthrough of Ciyé Unit 204.">
+  <meta name="theme-color" content="#192b28">
+  <title>Ciyé 204 • Walkthrough</title>
+  <link rel="stylesheet" href="./style.css">
+  <style>
+    .tour-actions{position:absolute;z-index:3;right:max(12px,env(safe-area-inset-right));top:max(15px,env(safe-area-inset-top));display:flex;gap:6px}
+    .tour-actions a,.tour-actions button,.zoom button,#room-picker{display:grid;place-items:center;min-height:44px;padding:6px 12px;background:#172c27f5;color:#fcf4e4;border:1px solid #e9be9180;border-radius:9px;font:600 .87rem system-ui;text-decoration:none;cursor:pointer}
+    .tour-actions button:disabled,.zoom button:disabled{opacity:.65;cursor:default}
+    .tour-actions a:focus-visible,.tour-actions button:focus-visible,.zoom button:focus-visible,#room-picker:focus-visible,#scene:focus-visible{outline:2px solid #edc091;outline-offset:2px}
+    .room-menu{display:none}
+    .stations{touch-action:pan-x}
+    .stations button{touch-action:pan-x}
+    .zoom{position:absolute;bottom:calc(98px + env(safe-area-inset-bottom));right:max(12px,env(safe-area-inset-right));display:flex;gap:4px}
+    .zoom button{min-width:44px;font-size:1.12rem}
+    .zoom button:last-child{font-size:.83rem}
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+    main.photo-mode :is(.tour-actions,header,aside,footer,.zoom){display:none}
+    main.photo-mode #scene:focus-visible{outline:none}
+    @media(max-width:800px),(pointer:coarse){
+      header{left:max(12px,env(safe-area-inset-left));top:max(15px,env(safe-area-inset-top));padding:9px 11px;max-width:calc(100vw - 115px - env(safe-area-inset-left) - env(safe-area-inset-right))}
+      header p{font-size:.78rem;overflow-wrap:anywhere}
+      h1{font-size:clamp(1.5rem,6vw,2.1rem)}
+      .tour-actions{flex-direction:column;align-items:stretch}
+      .tour-actions a,.tour-actions button{min-width:88px;padding-inline:8px}
+      .stations{display:none}
+      .room-menu{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px;text-align:left;max-width:425px;margin:0 auto 5px;padding:4px 5px 4px 12px;background:#172c27f5;border:1px solid #e9be914d;border-radius:13px;font-size:.88rem;font-weight:700}
+      #room-picker{display:block;width:100%;min-width:0;color-scheme:dark;font-size:1rem}
+    }
+    @media(max-height:450px){.zoom{bottom:83px}}
+  </style>
+</head>
+<body>
+<main>
+  <div class="tour-actions"><a href="./" aria-label="Furnishing studio">Studio</a><button id="photo-mode" disabled>Photo mode</button></div>
+  <canvas id="scene" tabindex="0" aria-label="Interactive three-dimensional condo model"></canvas>
+  <header><span class="eyebrow">PUERTO VALLARTA</span><h1>Ciyé <em>204</em></h1><p id="current">Bird’s-eye view</p></header>
+  <div id="status" role="status">Opening the model…</div>
+  <span class="sr-only" id="photo-status" role="status"></span>
+  <aside aria-label="Movement controls">
+    <div class="pad"><button aria-label="Move forward" data-move="w">▲</button><button aria-label="Step left" data-move="a">◀</button><button aria-label="Move backward" data-move="s">▼</button><button aria-label="Step right" data-move="d">▶</button></div>
+    <p>Drag to look · Tap to step</p>
+  </aside>
+  <div class="zoom" aria-label="Zoom controls" role="group"><button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-reset" aria-label="Reset zoom" disabled>Reset</button></div>
+  <footer>
+    <div class="room-menu"><label for="room-picker">Jump to</label><select id="room-picker" aria-label="Jump to a room or view"></select></div>
+    <div class="stations" aria-label="Jump to a view">
+      <button data-stop="overview" aria-pressed="true">Overview</button><button data-stop="entry">Entry</button><button data-stop="living">Living</button><button data-stop="kitchen">Kitchen</button><button data-stop="bedroom">Bedroom</button><button data-stop="bath">Primary bath</button><button data-stop="vanity">Vanity</button><button data-stop="bath2">Bath 2</button><button data-stop="terrace">Terrace</button><button data-stop="park">Park &amp; bay</button><button data-stop="livingview">Bay from living room</button><button data-stop="endview">Along terrace</button>
+    </div>
+    <p>Pinch or use + / − to zoom · Exterior views are simulated</p>
+  </footer>
+</main>
+<script type="module" src="./walk.js?v=11"></script>
+</body>
+</html>
