@@ -1,7 +1,7 @@
 // Illustrated surroundings inferred from the Unit 204 sightlines, not a survey.
 export function exterior(){
  const g={},m={};
- const palette={street:'#7b7773',paving:'#c7b49c',park:'#7f9561',path:'#d1b78f',tiles:'#ad664a',ivory:'#e3d6bf',sand:'#b3a18a',coral:'#bf805f',glass:'#6a8591',dark:'#534f46',terracotta:'#b76b4b',screen:'#6c4535',trim:'#dac2a3',trunk:'#6e503a',leaf1:'#799d56',leaf2:'#587a45',leaf3:'#a6b96e',ridge1:'#819eb1',ridge2:'#a0b7c2',awning:'#8d563b'};
+ const palette={street:'#7b7773',paving:'#c7b49c',park:'#7f9561',path:'#d1b78f',tiles:'#ad664a',ivory:'#e3d6bf',sand:'#b3a18a',coral:'#bf805f',glass:'#6a8591',dark:'#534f46',terracotta:'#b76b4b',screen:'#6c4535',trim:'#dac2a3',trunk:'#6e503a',leaf1:'#799d56',leaf2:'#587a45',leaf3:'#a6b96e',sea:'#458cab',seaFar:'#76a9ba',shallows:'#73b7bc',foam:'#d8ede6',beach:'#e2c08b',plaza:'#cdc1aa',joint:'#a28f78',ochre:'#edba4a',aqua:'#28a39c',blue:'#356eac',rose:'#c45267',tilecream:'#f2e4bb',lavender:'#8b6c9f',awning:'#8d563b'};
  for(const [k,v] of Object.entries(palette)){g[k]=[];m[k]=[v.slice(1).match(/../g).map(a=>Math.pow(parseInt(a,16)/255,2.2)),1]}
  const tri=(k,a,b,c)=>g[k].push(...a,...b,...c);
  const quad=(k,a,b,c,d)=>{tri(k,a,b,c);tri(k,a,c,d)};
@@ -11,12 +11,21 @@ export function exterior(){
   quad(k,a,A,B,b);quad(k,b,B,C,c);quad(k,c,C,D,d0);quad(k,d0,D,A,a);quad(k,A,D,C,B);quad(k,a,b,c,d0);
  }
  const ground=-4.45;
- box('street',-68,ground-.14,-22,142,.13,128);
+ box('street',-68,ground-.14,-22,142,.13,72.8);
  box('paving',-37,ground-.015,5.7,68,.13,2.5);
  box('paving',-35,ground-.015,13.6,71,.13,2.15);
- box('park',-13,ground-.045,15.7,44,.18,34);
- box('path',-13,ground+.135,18,44,.05,1.45);
- box('path',1.65,ground+.135,18.5,2.25,.05,30.75);
+ // Tile Park is a paved plaza, with planted islands rather than a continuous lawn.
+ box('plaza',-13,ground-.045,15.7,44,.18,34);
+ for(let x=-12;x<31;x+=2.4)box('joint',x,ground+.135,16,.023,.006,32.7);
+ for(let z=16;z<49;z+=2.4)box('joint',-13,ground+.135,z,43.8,.006,.023);
+ box('path',-49,ground-.08,49.7,96,.12,3.35);
+ box('beach',-59,ground-.54,53,118,.17,4.75);
+ // Ocean layers are world-space surfaces: visible behind the boardwalk when panning.
+ const seaY=ground-.64;
+ const ocean=(k,z0,z1,y)=>quad(k,[-720,y,z0],[-720,y,z1],[720,y,z1],[720,y,z0]);
+ ocean('shallows',56.7,71,seaY);ocean('sea',71,144,seaY);ocean('seaFar',144,645,seaY);
+ for(let i=0;i<33;i++){const z=57.9+((i*17)%41)*.32,x=-42+((i*41)%87),w=1.4+(i%5)*.83;quad('foam',[x,seaY+.025,z],[x+.15,seaY+.025,z+.09],[x+w,seaY+.025,z+.11],[x+w-.35,seaY+.025,z]);}
+ 
  box('tiles',-4.3,ground+.1,14.8,22,.74,.36);
  for(let i=0;i<59;i++)box('sand',-4.1+i*.365,ground+.82,14.82,.09,.31,.11);
  // Terrace end: a close white facade with vertical terracotta screens and stacked balconies.
@@ -57,8 +66,8 @@ export function exterior(){
  }
  streetBlock('ivory',-17.0,29.2,11.5,7,6,true);
  streetBlock('coral',-31.6,37,11.8,8,5,true);
- streetBlock('sand',15,44,10,8,2,false);
- streetBlock('ivory',28,47,12,8,3,false);
+ streetBlock('sand',22.5,39.5,9,8,2,false);
+ streetBlock('ivory',32,39.6,12,10,3,false);
  box('awning',19.4,ground+2.62,37,6.3,.21,2.4);
  const seed=()=>{rng=(rng*1664525+1013904223)>>>0;return rng/4294967296};let rng=204;
  function crown(k,x,y,z,rx,ry,rz){
@@ -66,15 +75,62 @@ export function exterior(){
    for(let i=0;i<8;i++){const a=i*Math.PI/4,j=.8+seed()*.25;ring.push([x+Math.cos(a)*rx*j,y+(seed()-.5)*ry*.32,z+Math.sin(a)*rz*j])}
    for(let i=0;i<8;i++){const n=(i+1)%8;tri(k,top,ring[n],ring[i]);tri(k,base,ring[i],ring[n])}
  }
- for(const [x,z,s] of [[1,22,1.35],[7.5,23.5,1.1],[13.9,19.7,.78],[-4.5,23,.95],[-9,26,.92],[20,27,1.06],[26,22,.82],[32,24,1.15],[-.9,36,1.1],[10,43,1.25],[22,41,1.15],[29,42,.98]]){
-  const h=4.4*s;box('trunk',x-.095,ground+.09,z-.10,.19,h,.2);
+ for(const [x,z,s] of [[-8.8,23,.96],[13,28,.82],[-10.2,37,.9],[22,28,1.08],[27,22,.83],[29,33,.86]]){
+  const h=4.4*s;box('park',x-1.08,ground+.142,z-1.05,2.16,.16,2.1);box('trunk',x-.095,ground+.22,z-.10,.19,h,.2);
   const colors=['leaf1','leaf2','leaf3'];
   for(let j=0;j<9;j++){const a=j*2.4,q=(.16+seed()*.77)*s;crown(colors[j%3],x+Math.cos(a)*q*1.7,ground+h+(.1+seed()*1.4)*s,z+Math.sin(a)*q*1.8,(1.08+seed()*.65)*s,(.55+seed()*.46)*s,(1+seed()*.55)*s)}
  }
- function ridge(k,z,profile){
-  for(let j=1;j<profile.length;j++){const [x1,y1]=profile[j-1],[x2,y2]=profile[j];quad(k,[x1,-8,z],[x1,y1,z],[x2,y2,z],[x2,-8,z])}
+ // Curved benches with a coarse tile pattern that reads from the terrace.
+ const floor=ground+.142, mosaic=['aqua','blue','ochre','rose','tilecream','lavender'];
+ function ribbon(x,z,r,a,b,index){
+  const n=22,w=.53;
+  const pos=(rr,t,y)=>[x+rr*Math.cos(t),y,z+rr*Math.sin(t)];
+  for(let i=0;i<n;i++){
+   const l=a+(b-a)*i/n,u=a+(b-a)*(i+1)/n,k=mosaic[(i+index+Math.floor(i/3))%mosaic.length];
+   const p=pos(r,l,floor+.42),q=pos(r,u,floor+.42),ip=pos(r-w,l,floor+.42),iq=pos(r-w,u,floor+.42);
+   quad(k,p,ip,iq,q);quad(mosaic[(i+index+3)%6],pos(r-.005,l,floor),p,q,pos(r-.005,u,floor));quad(k,pos(r-w,l,floor),pos(r-w,u,floor),iq,ip);
+   quad('tilecream',pos(r,l,floor+.26),pos(r,l,floor+.275),pos(r,u,floor+.275),pos(r,u,floor+.26));
+  }
  }
- ridge('ridge2',115,[[-80,0],[-60,8],[-39,7],[-20,3],[0,4],[15,10],[31,9],[47,14],[62,13],[76,8],[100,5]]);
- ridge('ridge1',95,[[-70,-1],[-50,1],[-33,5],[-11,1],[6,2],[18,5],[37,8],[51,6],[62,10],[80,5],[105,1]]);
+ ribbon(6.7,24.5,2.16,.05,3.74,0);ribbon(-4.9,26,2.1,1.12,4.7,2);
+ ribbon(12.5,18.9,2.35,2.25,6.2,4);ribbon(10.65,34.7,2.5,3.4,6.3,1);
+ ribbon(-5.9,38.5,2.32,.3,3.4,3);ribbon(19.0,33.5,2.4,1.8,5.15,4);
+ function gazebo(x,z){
+  box('paving',x-3.05,floor,z-2.7,6.1,.18,5.4);
+  box('ivory',x-2.66,floor+.18,z-2.29,5.32,.14,4.58);
+  for(let i=0;i<4;i++){
+   let dx=i%2===0?-2.12:1.82,dz=i<2?-1.97:1.67;
+   for(let j=0;j<11;j++)box(mosaic[(i+j)%6],x+dx,floor+.32+j*.245,z+dz,.3,.245,.3);
+  }
+  const low=floor+3.1,hip=(k,w,d,y,h)=>{
+   const e=[x,y+h,z],a=[x-w,y,z-d],b=[x+w,y,z-d],c=[x+w,y,z+d],d0=[x-w,y,z+d];
+   tri(k,a,e,b);tri(k,b,e,c);tri(k,c,e,d0);tri(k,d0,e,a);
+  };
+  box('ivory',x-2.8,low-.14,z-2.5,5.6,.13,5);
+  hip('terracotta',2.86,2.56,low,1.27);
+  box('awning',x-.07,low+1.23,z-.07,.14,.28,.14);
+  box('tilecream',x-.26,floor+.32,z-.65,.52,.73,.48);
+  box('dark',x-.125,floor+1.05,z-.57,.25,.33,.28);
+ }
+ gazebo(2.3,29.5);
+ function pergola(x,z,w,d){
+  for(let i=0;i<2;i++)for(let j=0;j<2;j++){
+    for(let n=0;n<10;n++)box(mosaic[(i+2*j+n)%6],x+i*(w-.27),floor+n*.24,z+j*(d-.27),.27,.24,.27);
+  }
+  for(let i=0;i<2;i++)box('ivory',x-.18,floor+2.4,z+i*(d-.13),w+.36,.2,.18);
+  for(let i=0;i<12;i++)box('ivory',x+i*w/11,floor+2.6,z-.13,.081,.093,d+.28);
+ }
+ pergola(-8.9,19,4.0,3.6);pergola(13.8,23,5.15,3.65);
+ function palm(x,z,h){
+  box('trunk',x-.08,floor,z-.08,.16,h,.16);
+  const c=[x,floor+h,z];
+  for(let j=0;j<8;j++){const a=j*Math.PI/4+.11,L=1.68+(j%3)*.24,dx=Math.cos(a),dz=Math.sin(a),
+   mid=[x+dx*L*.56,c[1]+.31,z+dz*L*.56],end=[x+dx*L,c[1]-.40,z+dz*L],
+   l=[mid[0]-dz*.26,mid[1]-.10,mid[2]+dx*.26],r=[mid[0]+dz*.26,mid[1]-.13,mid[2]-dx*.26];
+   tri('leaf2',c,l,mid);tri('leaf1',c,mid,r);tri('leaf1',mid,l,end);tri('leaf3',r,mid,end);
+   tri('leaf2',mid,l,c);tri('leaf3',r,mid,c);tri('leaf1',end,l,mid);tri('leaf3',end,mid,r);
+  }
+ }
+ for(const [x,z,h] of [[-6.2,17.7,6],[-10.5,32,5.4],[6.2,42,6.5],[10.2,22.2,5.4],[16,19.5,6.2],[18.5,38,7.3],[-1.8,42,5.9]])palm(x,z,h);
  return {geometry:g,materials:m};
 }

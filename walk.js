@@ -1,10 +1,10 @@
-import {exterior} from './outside.js?v=9';
+import {exterior} from './outside.js?v=10';
 const canvas=document.querySelector('#scene'),status=document.querySelector('#status'), pad=document.querySelector('aside'), current=document.querySelector('#current');
 const stops={overview:['Bird’s-eye view',[13,12,14],[0,0,0]],entry:['Front entry',[2.57,1.64,-4.27],[2.34,1.25,0.5]],living:['Living room',[3.63,1.64,1.49],[1.65,1.04,0.38]],kitchen:['Kitchen & dining',[3.33,1.64,-2.67],[3.93,1.12,-.75]],terrace:['Wraparound terrace',[2.46,1.64,4.08],[-4.5,1.25,3.85]],vanity:['Primary bath vanity',[-3.32,1.57,-.97],[-4.28,1.03,-1.91]],bath2:['Bath 2 · matching finishes assumed',[-.12,1.54,-3.48],[-.10,1.04,-4.89]],bath:['Primary bathroom',[-3.38,1.49,-1.31],[-4.54,.89,-.26]],bedroom:['Primary bedroom',[-2.05,1.64,2.76],[-3.15,1.1,1.25]]};
-Object.assign(stops,{park:['Park view from the terrace',[2.05,1.64,4.34],[1.18,1.0,25]],livingview:['Park view from the living room',[2.4,1.59,1.37],[2.12,1.34,19]],endview:['Along the terrace',[2.46,1.64,4.08],[-12.3,1.2,5.45]]});
+Object.assign(stops,{park:['Lázaro Cárdenas Park & bay',[2.05,1.64,4.34],[1.18,1.0,25]],livingview:['Tile Park & bay from the living room',[2.4,1.59,1.37],[2.12,1.34,19]],endview:['Along the terrace',[2.46,1.64,4.08],[-12.3,1.2,5.45]]});
 const sub=(a,b)=>a.map((v,i)=>v-b[i]), dot=(a,b)=>a.reduce((v,e,i)=>v+e*b[i],0), cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], norm=a=>{const len=Math.hypot(...a)||1;return a.map(v=>v/len)}, clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 function look(eye,dir){const z=norm(dir.map(x=>-x)),x=norm(cross([0,1,0],z)),y=cross(z,x);return [x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1]}
-function projection(ar,wide){let f=1/Math.tan((wide?51:68)*Math.PI/360),n=.04,b=150;return [f/ar,0,0,0,0,f,0,0,0,0,(b+n)/(n-b),-1,0,0,2*b*n/(n-b),0]}
+function projection(ar,wide){let f=1/Math.tan((wide?51:68)*Math.PI/360),n=.04,b=660;return [f/ar,0,0,0,0,f,0,0,0,0,(b+n)/(n-b),-1,0,0,2*b*n/(n-b),0]}
 const floors=[[-4.872,-5.044,3.380,-3.157],[-4.872,-3.157,5.953,-2.179],[-4.992,-2.179,5.953,.189],[-4.855,.189,5.953,3.191],[-6.09,3.191,5.01,4.958],[-6.09,.189,-4.855,3.191],[-6.09,-5.044,-4.872,-2.179]];
 let eye, yaw=0,pitch=0, mode='overview',orbit=.8,orbitY=.55,orbitR=21, obstacles=[],dirty=true,activated=false;
 function go(id){const [label,e,t]=stops[id]; mode=id; eye=[...e];const d=norm(sub(t,e));yaw=Math.atan2(d[0],d[2]);pitch=Math.asin(d[1]);if(id==='overview'){orbit=.83;orbitY=.63;orbitR=21}current.textContent=label; pad.hidden=id==='overview';document.querySelectorAll('[data-stop]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.stop===id)));dirty=true}
