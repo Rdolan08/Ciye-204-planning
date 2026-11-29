@@ -36,7 +36,7 @@
 </head>
 <body>
 <main>
-  <div class="tour-actions"><a href="./" aria-label="Furnishing studio">Studio</a><button id="photo-mode" disabled>Photo mode</button></div>
+  <div class="tour-actions"><a href="./" aria-label="Furnishing studio">Studio</a><button id="photo-mode" disabled>Photo mode</button><button id="murphy-mode">Twin bed mode</button></div>
   <canvas id="scene" tabindex="0" aria-label="Interactive three-dimensional condo model"></canvas>
   <header><span class="eyebrow">PUERTO VALLARTA</span><h1>Ciyé <em>204</em></h1><p id="current">Bird’s-eye view</p></header>
   <div id="status" role="status">Opening the model…</div>
@@ -49,11 +49,11 @@
   <footer>
     <div class="room-menu"><label for="room-picker">Jump to</label><select id="room-picker" aria-label="Jump to a room or view"></select></div>
     <div class="stations" aria-label="Jump to a view">
-      <button data-stop="overview" aria-pressed="true">Overview</button><button data-stop="entry">Entry</button><button data-stop="living">Living</button><button data-stop="kitchen">Kitchen</button><button data-stop="bedroom">Bedroom</button><button data-stop="bath">Primary bath</button><button data-stop="vanity">Vanity</button><button data-stop="bath2">Bath 2</button><button data-stop="terrace">Terrace</button><button data-stop="park">Park &amp; bay</button><button data-stop="livingview">Bay from living room</button><button data-stop="endview">Along terrace</button>
+      <button data-stop="overview" aria-pressed="true">Overview</button><button data-stop="entry">Entry</button><button data-stop="living">Living</button><button data-stop="kitchen">Kitchen</button><button data-stop="flex">Flex room</button><button data-stop="bedroom">Primary bedroom</button><button data-stop="bedroom2">Bedroom 2</button><button data-stop="hall">Dressing hall</button><button data-stop="laundry">Laundry</button><button data-stop="bath">Primary bath</button><button data-stop="vanity">Vanity</button><button data-stop="bath2">Bath 2</button><button data-stop="terrace">Terrace</button><button data-stop="terrace2">Bedroom 2 balcony</button><button data-stop="park">Park &amp; bay</button><button data-stop="livingview">Bay from living room</button><button data-stop="endview">Along terrace</button>
     </div>
-    <p>Pinch or use + / − to zoom · Exterior views are simulated</p>
+    <p>Pinch or use + / − to zoom · Exterior views and proposed door/millwork details are simulated</p>
   </footer>
 </main>
-<script type="module" src="./walk.js?v=11"></script>
+<script type="module" src="./walk.js?v=12"></script>
 </body>
 </html>
