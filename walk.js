@@ -1,7 +1,10 @@
 import {exterior} from './outside.js?v=10';
+import {refine} from './refine.js?v=2';
+const guestMode=new URLSearchParams(location.search).get('bed')==='guest';
 const canvas=document.querySelector('#scene'),status=document.querySelector('#status'), pad=document.querySelector('aside'), current=document.querySelector('#current');
 const stops={overview:['Bird’s-eye view',[13,12,14],[0,0,0]],entry:['Front entry',[2.57,1.64,-4.27],[2.34,1.25,0.5]],living:['Living room',[3.63,1.64,1.49],[1.65,1.04,0.38]],kitchen:['Kitchen & dining',[3.33,1.64,-2.67],[3.93,1.12,-.75]],terrace:['Wraparound terrace',[2.46,1.64,4.08],[-4.5,1.25,3.85]],vanity:['Primary bath vanity',[-3.32,1.57,-.97],[-4.28,1.03,-1.91]],bath2:['Bath 2 · matching finishes assumed',[-.12,1.54,-3.48],[-.10,1.04,-4.89]],bath:['Primary bathroom',[-3.38,1.49,-1.31],[-4.54,.89,-.26]],bedroom:['Primary bedroom',[-2.05,1.64,2.76],[-3.15,1.1,1.25]]};
 Object.assign(stops,{park:['Lázaro Cárdenas Park & bay',[2.05,1.64,4.34],[1.18,1.0,25]],livingview:['Tile Park & bay from the living room',[2.4,1.59,1.37],[2.12,1.34,19]],endview:['Along the terrace',[2.46,1.64,4.08],[-12.3,1.2,5.45]]});
+Object.assign(stops,{flex:['Flex room · '+(guestMode?'twin bed':'office'),[.25,1.60,1.45],[-1.30,1.02,1.45]],bedroom2:['Bedroom 2',[-2.20,1.62,-2.65],[-3.55,1.0,-4.0]],laundry:['Laundry',[2.30,1.60,-3.70],[1.30,1.10,-4.45]],hall:['Primary dressing hall',[-.60,1.62,-1.68],[-2.50,1.05,-.85]],terrace2:['Bedroom 2 balcony',[-5.44,1.62,-3.22],[-4.70,1.2,-3.22]]});
 const sub=(a,b)=>a.map((v,i)=>v-b[i]), dot=(a,b)=>a.reduce((v,e,i)=>v+e*b[i],0), cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], norm=a=>{const len=Math.hypot(...a)||1;return a.map(v=>v/len)}, clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 function look(eye,dir){const z=norm(dir.map(x=>-x)),x=norm(cross([0,1,0],z)),y=cross(z,x);return [x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1]}
 function projection(ar,wide){let f=focal(wide),n=.04,b=660;return [f/ar,0,0,0,0,f,0,0,0,0,(b+n)/(n-b),-1,0,0,2*b*n/(n-b),0]}
@@ -25,6 +28,9 @@ function go(id){
  setZoom(1);current.textContent=label;picker.value=id;pad.hidden=id==='overview';
  nav.querySelectorAll('[data-stop]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.stop===id)));
 }
+const toggle=document.querySelector('#murphy-mode');
+if(toggle){toggle.textContent=guestMode?'Office mode':'Twin bed mode';
+toggle.onclick=()=>{const url=new URL(location.href);url.searchParams.set('view','flex');url.searchParams.set('bed',guestMode?'office':'guest');location.href=url};}
 const firstView=new URLSearchParams(location.search).get('view');
 go(Object.hasOwn(stops,firstView)?firstView:'overview');
 function pass(x,z){return floors.some(([a,b,c,d])=>x>=a&&x<=c&&z>=b&&z<=d)&&!obstacles.some(([a,b,c,d])=>x>a-.12&&x<c+.12&&z>b-.12&&z<d+.12)}
@@ -74,7 +80,7 @@ const kmap={ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'};
 function step(k,d=.34){if(mode==='overview'||!activated)return;move(k==='w'?1:k==='s'?-1:0,k==='d'?1:k==='a'?-1:0,d)}
 window.addEventListener('keydown',e=>{if(photo&&(e.key==='Escape'||((e.key==='Enter'||e.key===' ')&&e.target===canvas))){e.preventDefault();setPhoto(false);return}if(e.altKey||e.ctrlKey||e.metaKey||mode==='overview'||e.target.closest?.('select,input,textarea'))return;const k=kmap[e.key]||e.key.toLowerCase();if(['w','a','s','d'].includes(k)){e.preventDefault();step(k,e.repeat ? .12 : .34)}});
 pad.querySelectorAll('button').forEach(b=>{b.onclick=()=>step(b.dataset.move)});
-function move(f,s,step){const a=Math.hypot(f,s)||1;const x=eye[0]+step*(Math.sin(yaw)*f-Math.cos(yaw)*s)/a,z=eye[2]+step*(Math.cos(yaw)*f+Math.sin(yaw)*s)/a;if(pass(x,eye[2]))eye[0]=x;if(pass(eye[0],z))eye[2]=z;dirty=true}
+function move(f,s,step){const a=Math.hypot(f,s)||1,n=Math.ceil(step/.06),dx=step*Math.sin(yaw)*f/a/n-step*Math.cos(yaw)*s/a/n,dz=step*Math.cos(yaw)*f/a/n+step*Math.sin(yaw)*s/a/n;for(let i=0;i<n;i++){if(pass(eye[0]+dx,eye[2]))eye[0]+=dx;if(pass(eye[0],eye[2]+dz))eye[2]+=dz}dirty=true}
 function init(data){
  const gl=canvas.getContext('webgl',{alpha:false,antialias:true}); if(!gl){software(data);return}
  const compile=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s};
@@ -138,4 +144,4 @@ function software(data){
  }
  requestAnimationFrame(draw)
 }
-fetch('./unit-204.json.gz?v=6').then(async r=>{if(!r.ok)throw Error('The model data didn’t load');const bytes=await r.arrayBuffer();const view=new Uint8Array(bytes);return (view[0]===31&&view[1]===139)?new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json():JSON.parse(new TextDecoder().decode(bytes))}).then(init).catch(e=>{status.textContent=e.message+' Try opening in Safari or Chrome.';console.error(e)});
+fetch('./unit-204.json.gz?v=6').then(async r=>{if(!r.ok)throw Error('The model data didn’t load');const bytes=await r.arrayBuffer();const view=new Uint8Array(bytes);return (view[0]===31&&view[1]===139)?new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json():JSON.parse(new TextDecoder().decode(bytes))}).then(data=>init(refine(data,guestMode))).catch(e=>{status.textContent=e.message+' Try opening in Safari or Chrome.';console.error(e)});
