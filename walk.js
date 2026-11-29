@@ -1,10 +1,10 @@
 import {exterior} from './outside.js?v=10';
-import {refine} from './refine.js?v=2';
+import {refine} from './refine.js?v=3';
 const guestMode=new URLSearchParams(location.search).get('bed')==='guest';
 const canvas=document.querySelector('#scene'),status=document.querySelector('#status'), pad=document.querySelector('aside'), current=document.querySelector('#current');
 const stops={overview:['Bird’s-eye view',[13,12,14],[0,0,0]],entry:['Front entry',[2.57,1.64,-4.27],[2.34,1.25,0.5]],living:['Living room',[3.63,1.64,1.49],[1.65,1.04,0.38]],kitchen:['Kitchen & dining',[3.33,1.64,-2.67],[3.93,1.12,-.75]],terrace:['Wraparound terrace',[2.46,1.64,4.08],[-4.5,1.25,3.85]],vanity:['Primary bath vanity',[-3.32,1.57,-.97],[-4.28,1.03,-1.91]],bath2:['Bath 2 · matching finishes assumed',[-.12,1.54,-3.48],[-.10,1.04,-4.89]],bath:['Primary bathroom',[-3.38,1.49,-1.31],[-4.54,.89,-.26]],bedroom:['Primary bedroom',[-2.05,1.64,2.76],[-3.15,1.1,1.25]]};
 Object.assign(stops,{park:['Lázaro Cárdenas Park & bay',[2.05,1.64,4.34],[1.18,1.0,25]],livingview:['Tile Park & bay from the living room',[2.4,1.59,1.37],[2.12,1.34,19]],endview:['Along the terrace',[2.46,1.64,4.08],[-12.3,1.2,5.45]]});
-Object.assign(stops,{flex:['Flex room · '+(guestMode?'twin bed':'office'),[.25,1.60,1.45],[-1.30,1.02,1.45]],bedroom2:['Bedroom 2',[-2.20,1.62,-2.65],[-3.55,1.0,-4.0]],laundry:['Laundry',[2.30,1.60,-3.70],[1.30,1.10,-4.45]],hall:['Primary dressing hall',[-.60,1.62,-1.68],[-2.50,1.05,-.85]],terrace2:['Bedroom 2 balcony',[-5.44,1.62,-3.22],[-4.70,1.2,-3.22]]});
+Object.assign(stops,{flex:['Flex room · '+(guestMode?'twin bed':'office'),[.25,1.60,1.45],[-1.30,1.02,1.45]],bedroom2:['Bedroom 2',[-2.20,1.62,-2.65],[-3.55,1.0,-4.0]],laundry:['Laundry',[2.30,1.60,-4.48],[1.30,1.10,-4.48]],hall:['Primary dressing hall',[-.60,1.62,-1.68],[-2.50,1.05,-.85]],terrace2:['Bedroom 2 balcony',[-5.44,1.62,-3.22],[-4.70,1.2,-3.22]]});
 const sub=(a,b)=>a.map((v,i)=>v-b[i]), dot=(a,b)=>a.reduce((v,e,i)=>v+e*b[i],0), cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], norm=a=>{const len=Math.hypot(...a)||1;return a.map(v=>v/len)}, clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 function look(eye,dir){const z=norm(dir.map(x=>-x)),x=norm(cross([0,1,0],z)),y=cross(z,x);return [x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1]}
 function projection(ar,wide){let f=focal(wide),n=.04,b=660;return [f/ar,0,0,0,0,f,0,0,0,0,(b+n)/(n-b),-1,0,0,2*b*n/(n-b),0]}
