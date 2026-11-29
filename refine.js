@@ -48,10 +48,7 @@ export function refine(data, guest=false){
  // Existing walls are made of axis-aligned box meshes at these locations.
  // Replace only the known wall sections, leaving headers above the new door openings.
  const cuts=[
- {b:[-4.51206,-2.23029,-2.1102,-2.09304],axis:'x',lo:-2.98,hi:-2.1102,name:'Bedroom 2'},
- {b:[-1.02937,-3.25966,.65193,-3.15672],axis:'x',lo:-.22,hi:.65193,name:'Bath 2'},
- {b:[.44606,-2.14451,.60046,.18872],axis:'z',lo:-2.10,hi:-1.20,name:'Primary suite'},
- {b:[.74,-3.295,1.94,-3.157],axis:'x',lo:.85,hi:1.83,name:'Laundry'},
+ {b:[-1.02937,-3.25966,.65193,-3.15672],axis:'x',lo:-1.02937,hi:-.15,name:'Bath 2'},
  {b:[-2.91654,-1.44111,-2.79645,.20587],axis:'z',lo:-1.44111,hi:-1.16,name:'Primary bath'}
  ];
  function same(a,b){return a.every((v,i)=>Math.abs(v-b[i])<.002)}
@@ -74,11 +71,14 @@ export function refine(data, guest=false){
   if(leaf){box('door_wood',Math.min(x,x+side*w),.025,z+.028,Math.max(x,x+side*w),2.075,z+.065);box('door_hardware',x+side*w*.82-.035,.95,z+.065,x+side*w*.82+.035,1.02,z+.10)}
  }
  doorX(2.72,-5.04,.63,1); // unit entry, modeled open
- doorZ(1.887,-4.889,.806,-1,false); // existing laundry-side access
- doorX(.85,-3.226,.98,-1,false); // laundry front, open sliding panels
- box('door_wood',.75,.03,-3.30,.85,2.08,-3.245);box('door_wood',1.83,.03,-3.30,1.94,2.08,-3.245);
- doorX(-2.98,-2.16,.87,-1);doorX(-.22,-3.20,.87,-1);
- doorZ(.523,-2.10,.90,-1);doorZ(-2.855,-1.99,.83,-1);
+ doorZ(1.887,-4.889,.806,1); // existing laundry-side access from entry
+ doorX(-2.11,-2.16,.90,-1); // bedroom 2, existing opening
+ doorX(-1.029,-3.20,.879,-1); // bath 2, left side of wall
+ doorX(-.72,-2.16,1.16,1); // primary suite, corridor-side entry
+ doorZ(-2.855,-1.99,.83,-1);
+ // Retain original corridor wall and add only a short partition between adjacent doorways.
+ wall(-1.21,-2.23,-.75,-2.093);
+ wall(-.72,-2.23,.44,-2.093,2.65,2.12);
  // Flex pocket opening: park the leaf along the adjacent wall, leave passage open.
  doorZ(.50,.21,2.15,1,false);
  box('door_wood',.48,.02,-.45,.515,2.08,.20);box('door_hardware',.515,.96,.16,.53,1.05,.19);
@@ -98,7 +98,7 @@ export function refine(data, guest=false){
  }
  slider([-4.51206,3.19104,-1.76708,3.20819],'x',true);
  slider([-1.62983,3.19104,-.01716,3.20819],'x',true);
- slider([2.78787,3.19104,4.95811,3.20819],'x',true);
+ // Living slider already has its left opening clear; retain its original right-hand panel.
  slider([-4.87233,.18872,-4.85518,2.3847],'z',true);
  slider([-4.87233,-5.00958,-4.85518,-2.23029],'z',true);
  return data;
