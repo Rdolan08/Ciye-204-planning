@@ -1,5 +1,5 @@
 import {exterior} from './outside.js?v=10';
-import {refine} from './refine.js?v=4';
+import {refine} from './refine.js?v=5';
 const guestMode=new URLSearchParams(location.search).get('bed')==='guest';
 const canvas=document.querySelector('#scene'),status=document.querySelector('#status'), pad=document.querySelector('aside'), current=document.querySelector('#current');
 const stops={overview:['Bird’s-eye view',[13,12,14],[0,0,0]],entry:['Front entry',[2.57,1.64,-4.27],[2.34,1.25,0.5]],living:['Living room',[3.63,1.64,1.49],[1.65,1.04,0.38]],kitchen:['Kitchen & dining',[3.33,1.64,-2.67],[3.93,1.12,-.75]],terrace:['Wraparound terrace',[2.46,1.64,4.08],[-4.5,1.25,3.85]],vanity:['Primary bath vanity',[-3.32,1.57,-.97],[-4.28,1.03,-1.91]],bath2:['Bath 2 · matching finishes assumed',[-.12,1.54,-3.48],[-.10,1.04,-4.89]],bath:['Primary bathroom',[-3.38,1.49,-1.31],[-4.54,.89,-.26]],bedroom:['Primary bedroom',[-2.05,1.64,2.76],[-3.15,1.1,1.25]]};

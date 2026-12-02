@@ -60,10 +60,14 @@ export function refine(data, guest=false){
   else{wall(x,z,X,lo);wall(x,hi,X,Z);wall(x,lo,X,hi,2.65,2.12)}
  }
  // Door jambs and leaves in the open position, not solid collision walls.
- function doorX(x,z,w,side=1,leaf=true){
+ function doorX(x,z,w,side=1,leaf=true,hingeHigh=false){
   box('door_wood',x-.035,0,z-.045,x+.025,2.12,z+.045);box('door_wood',x+w-.025,0,z-.045,x+w+.035,2.12,z+.045);
   box('door_wood',x-.035,2.08,z-.045,x+w+.035,2.14,z+.045);
-  if(leaf){box('door_wood',x+.028,.025,Math.min(z,z+side*w),x+.065,2.075,Math.max(z,z+side*w));box('door_hardware',x+.065,.95,z+side*w*.82-.035,x+.10,1.02,z+side*w*.82+.035)}
+  if(leaf){
+   const a=hingeHigh?x+w-.065:x+.028,b=hingeHigh?x+w-.028:x+.065;
+   box('door_wood',a,.025,Math.min(z,z+side*w),b,2.075,Math.max(z,z+side*w));
+   box('door_hardware',hingeHigh?a-.035:b,.95,z+side*w*.82-.035,hingeHigh?a:b+.035,1.02,z+side*w*.82+.035);
+  }
  }
  function doorZ(x,z,w,side=1,leaf=true){
   box('door_wood',x-.045,0,z-.035,x+.045,2.12,z+.025);box('door_wood',x-.045,0,z+w-.025,x+.045,2.12,z+w+.035);
@@ -78,7 +82,9 @@ export function refine(data, guest=false){
  doorZ(-1.038,-3.15672,.92643,-1);
  wall(-1.09799,-3.15672,-.97790,-2.23029,2.65,2.12);
  doorX(-1.029,-3.20,.879,-1); // bath 2, left side of wall
- doorX(-.72,-2.16,1.16,1); // primary suite, corridor-side entry
+ // From the main hall, swing inward to the left against the side wall.
+ // Keep the open leaf out of the route from the sleeping area to the hall.
+ doorX(-.72,-2.16,1.16,1,true,true);
  doorZ(-2.855,-1.99,.83,-1);
  // Continuous shared wall: the primary suite has ONE main-hall entrance.
  // Its bathroom door and open passage to the sleeping area are internal.
