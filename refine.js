@@ -72,12 +72,17 @@ export function refine(data, guest=false){
  }
  doorX(2.72,-5.04,.63,1); // unit entry, modeled open
  doorZ(1.887,-4.889,.806,1); // existing laundry-side access from entry
- doorX(-2.11,-2.16,.90,-1); // bedroom 2, existing opening
+ // Bedroom 2 opens off the end of the main hall, perpendicular to the
+ // primary-suite entrance (architect plan). It must not pierce the shared
+ // bedroom/suite wall and create a second entrance to the dressing area.
+ doorZ(-1.038,-3.15672,.92643,-1);
+ wall(-1.09799,-3.15672,-.97790,-2.23029,2.65,2.12);
  doorX(-1.029,-3.20,.879,-1); // bath 2, left side of wall
  doorX(-.72,-2.16,1.16,1); // primary suite, corridor-side entry
  doorZ(-2.855,-1.99,.83,-1);
- // Retain original corridor wall and add only a short partition between adjacent doorways.
- wall(-1.21,-2.23,-.75,-2.093);
+ // Continuous shared wall: the primary suite has ONE main-hall entrance.
+ // Its bathroom door and open passage to the sleeping area are internal.
+ wall(-2.11020,-2.23029,-.72,-2.09304);
  wall(-.72,-2.23,.44,-2.093,2.65,2.12);
  // Flex pocket opening: park the leaf along the adjacent wall, leave passage open.
  doorZ(.50,.21,2.15,1,false);
